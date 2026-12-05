@@ -96,3 +96,110 @@ Format Nix files (nixfmt-rfc-style):
 ```bash
 nixfmt <file.nix>
 ```
+
+## Rex on desktop
+
+Desktop runs the Rex login server through Tailscale Serve (HTTPS on port 443).
+Only the Tailscale identity `mkirl@github` may connect, as the local `mike`
+account. No anonymous listener or public firewall port is enabled.
+
+Apply the configuration from this directory (`path:.` includes new, untracked
+module files too):
+
+```bash
+sudo nixos-rebuild switch --flake path:.#desktop
+systemctl status rex-login-server rex-tailscale-serve
+```
+
+On another device signed in to Tailscale as the same user, use Rex's **Add Remote
+Host…** with `https://desktop.taila6157.ts.net`, or test with the CLI:
+
+```bash
+rex -S https://desktop.taila6157.ts.net ls
+```
+
+The Rex module manages the Tailscale Serve mapping; do not configure a second
+mapping on port 443. If startup fails, check:
+
+```bash
+journalctl -u rex-login-server -u rex-tailscale-serve -b
+```
+
+Rex is currently a preview release, pinned in `flake.lock`. Update only Rex with
+`nix flake update rex`, then rebuild.
+
+## Rivet on desktop
+
+Only desktop opts into `self.nixosModules.rivet`. The reusable feature enables
+Rivet and imports the private NixOS module from the absolute **string** supplied
+in the host's `specialArgs.rivetModulePath`, currently
+`/home/mike/Kaizen/rivet/infrastructure/nixos/rivet.nix`. Other hosts do not need
+the private checkout. No private flake input, source, or credentials are committed
+to NomadOS; `flake.lock` is unchanged by this integration.
+The private checkout is not pinned by the public lock file: edits to its module
+take effect on the next desktop build, so review those separately.
+
+The checkout must be present and readable by the evaluator on desktop. Because
+it is outside the public flake, desktop builds require `--impure`. A missing
+module (including pure evaluation hiding it) fails the build explicitly; it
+never silently disables Rivet or PostgreSQL. Restore the checkout at the host's
+configured path before rebuilding. This intentionally means a public-only clone
+cannot build desktop, but other hosts remain independently evaluable.
+
+Build and review before switching (`path:.` also includes untracked modules):
+
+```bash
+nix build --impure --no-update-lock-file --out-link /tmp/opencode/nomados-desktop-rivet \
+  'path:.#nixosConfigurations.desktop.config.system.build.toplevel'
+```
+
+After approval, subsequent desktop rebuilds use:
+
+```bash
+sudo nixos-rebuild switch --impure --flake path:.#desktop
+```
+
+The private module retains PostgreSQL 17, the existing `rivet` database and peer
+authentication, and the user service running `~/.local/bin/rivet serve`. The
+binary remains separately installed; rebuilds neither build it nor run database
+migrations. The existing PostgreSQL data directory and
+`${XDG_STATE_HOME:-$HOME/.local/state}/rivet` queue are reused, not reset or moved.
+This integration does not enable Git collection or change login lingering: the
+user service follows the existing user-manager lifecycle. Keep collector opt-in
+files and credentials outside this repository and the Nix store. Although the
+checkout is not vendored, evaluated service settings and generated units enter
+the Nix store, so never put secrets directly in Nix values.
+
+## Gyro-M on desktop
+
+Strata's terminal release is installed separately in `~/.local/share/strata`,
+with model files and prepared packs in `~/.local/share/strata/data`. The saved
+`gyro-m` preset uses Qwen3.8-Flash-Next Gyro-M, 32K context, one request at a
+time, CPU image reading, and localhost-only access. It is not a boot service.
+
+```bash
+~/.local/bin/strata launch --preset gyro-m --yes --no-tui
+~/.local/bin/strata launch --status
+~/.local/bin/strata monitor --url http://127.0.0.1:8080
+~/.local/bin/strata launch --stop --preset gyro-m
+```
+
+The browser interface is at `http://127.0.0.1:8080`; OpenAI-compatible clients
+use `http://127.0.0.1:8080/v1`.
+
+On NixOS, `~/.local/bin/strata` points to
+`~/.local/share/strata/strata-nixos`, a wrapper that adds
+`/run/opengl-driver/lib` to `LD_LIBRARY_PATH` before invoking the bundled
+terminal. Without it, CUDA cannot find `libcuda.so.1` and may misleadingly
+report an insufficient driver version. Rerunning the upstream installer may
+replace this symlink; restore it with:
+
+```bash
+ln -sfn "$HOME/.local/share/strata/strata-nixos" "$HOME/.local/bin/strata"
+```
+
+Follow the engine log with:
+
+```bash
+tail -f ~/.local/state/strata/launch/gyro-m.engine.log
+```

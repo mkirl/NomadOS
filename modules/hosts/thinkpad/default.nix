@@ -9,6 +9,7 @@
       self.nixosModules.dev
       self.nixosModules.distrobox
       self.nixosModules.fonts
+      self.nixosModules.tailscale
       self.nixosModules.homeManager
       {
         home-manager.users.mike = { pkgs, ... }: {

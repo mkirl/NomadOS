@@ -82,6 +82,9 @@
       EDITOR = "nvim";
     };
 
+    # User-installed tools such as the Strata terminal launcher.
+    home.sessionPath = [ "$HOME/.local/bin" ];
+
     home.activation.lazyvim = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       if [ ! -d "$HOME/.config/nvim" ]; then
         $DRY_RUN_CMD ${pkgs.git}/bin/git clone https://github.com/LazyVim/starter "$HOME/.config/nvim"

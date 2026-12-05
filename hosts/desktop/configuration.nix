@@ -54,8 +54,8 @@
   # SSH
   services.openssh.enable = true;
 
-  # Tailscale
-  services.tailscale.enable = true;
+  # Rex remote terminals: only this Tailscale identity may log in as mike.
+  services.rex.loginServer.accounts.mike.principals = [ "tailscale:mkirl@github" ];
 
   # 1Password
   programs._1password.enable = true;
