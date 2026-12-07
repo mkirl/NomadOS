@@ -14,8 +14,6 @@
 
     programs.git = {
       enable = true;
-      settings.user.name = "Mike";
-      settings.user.email = "91095398+mkirl@users.noreply.github.com";
     };
 
     programs.ghostty = {
@@ -42,10 +40,6 @@
 
     programs.ssh = {
       enable = true;
-      matchBlocks."github.com" = {
-        identityFile = "~/.ssh/github";
-        identitiesOnly = true;
-      };
     };
 
     programs.direnv = {
@@ -82,7 +76,7 @@
       EDITOR = "nvim";
     };
 
-    # User-installed tools such as the Strata terminal launcher.
+    # User-installed tools; host-specific runtimes are composed privately.
     home.sessionPath = [ "$HOME/.local/bin" ];
 
     home.activation.lazyvim = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

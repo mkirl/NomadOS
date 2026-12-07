@@ -1,0 +1,21 @@
+# Operational records belong outside the checkout. Guard against accidental staging
+# if these conventional local directories are created here anyway.
+/.private/
+
+# Local agent permissions may contain paths, commands and operational context.
+/.claude/settings.local.json
+
+# Privacy reports and incident artifacts must be stored outside the checkout.
+/docs/private/
+/docs/evidence/
+/privacy-reports/
+/private-hosts/
+/result
+/result-*
+
+# Accidental local plaintext credentials; encrypted secret configuration remains
+# subject to explicit review. These rules do not protect already tracked files.
+.env
+.env.*
+!.env.example
+!.env.template
